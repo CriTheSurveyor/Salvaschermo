@@ -75,6 +75,11 @@ public class MainActivity extends Activity {
         keepOn.setChecked(prefs.getBoolean(ScreensaverService.KEY_KEEP_ON, true));
         root.addView(keepOn);
 
+        Button update = new Button(this);
+        update.setText("Controlla aggiornamenti (v" + versionName() + ")");
+        update.setOnClickListener(v -> Updater.checkAndInstall(this));
+        root.addView(update);
+
         Button save = new Button(this);
         save.setText("Salva");
         save.setOnClickListener(v -> save());
@@ -125,6 +130,14 @@ public class MainActivity extends Activity {
                 : "⚠️ Servizio NON attivo: tocca \"Installa e attiva servizio\", poi Accessibilità → App scaricate → Salvaschermo POS");
         install.setText(active ? "✅ Servizio installato e attivo" : "Installa e attiva servizio");
         install.setEnabled(!active);
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private void save() {

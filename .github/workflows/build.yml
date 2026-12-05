@@ -46,5 +46,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VC=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Salvaschermo-POS.apk --title "Salvaschermo POS (ultima versione)" --notes "Scarica **Salvaschermo-POS.apk** dal tablet e installalo." --latest
+          gh release create latest Salvaschermo-POS.apk --title "Salvaschermo POS (ultima versione)" --notes "Scarica **Salvaschermo-POS.apk** dal tablet e installalo, oppure usa *Controlla aggiornamenti* nell'app. versionCode=$VC" --latest
