@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Salvaschermo POS</string>
+    <string name="a11y_desc">Mostra uno schermo nero con un piccolo orologio dopo un periodo di inattività, sopra qualsiasi app (es. Shopify POS), senza bloccare il tablet. Si chiude al tocco, al movimento del mouse, alla pressione di un tasto o alla connessione di uno scanner/tastiera. Non legge né salva il contenuto delle app.</string>
+</resources>
