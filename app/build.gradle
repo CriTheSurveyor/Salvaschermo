@@ -10,13 +10,28 @@ android {
         applicationId 'it.righini.salvaschermo'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
+    }
+
+    // Firma con chiave fissa se i secret sono presenti (CI); altrimenti chiave di debug.
+    def ksFile = System.getenv('KEYSTORE_FILE')
+    signingConfigs {
+        if (ksFile) {
+            release {
+                storeFile file(ksFile)
+                storeType 'pkcs12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            if (ksFile) signingConfig signingConfigs.release
         }
     }
 

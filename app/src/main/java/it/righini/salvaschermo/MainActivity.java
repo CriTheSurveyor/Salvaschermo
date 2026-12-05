@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button install;
     private EditText timeout;
+    private EditText moveSec;
     private Switch dim;
     private Switch keepOn;
     private SharedPreferences prefs;
@@ -53,6 +54,16 @@ public class MainActivity extends Activity {
         timeout.setText(String.valueOf(prefs.getInt(
                 ScreensaverService.KEY_TIMEOUT_SEC, ScreensaverService.DEFAULT_TIMEOUT_SEC)));
         root.addView(timeout);
+
+        TextView lbl2 = new TextView(this);
+        lbl2.setText("\nOgni quanti secondi l'orologio si sposta (anti burn-in):");
+        root.addView(lbl2);
+
+        moveSec = new EditText(this);
+        moveSec.setInputType(InputType.TYPE_CLASS_NUMBER);
+        moveSec.setText(String.valueOf(prefs.getInt(
+                ScreensaverService.KEY_MOVE_SEC, ScreensaverService.DEFAULT_MOVE_SEC)));
+        root.addView(moveSec);
 
         dim = new Switch(this);
         dim.setText("Luminosità al minimo durante il salvaschermo (risparmia batteria)");
@@ -124,7 +135,16 @@ public class MainActivity extends Activity {
             sec = ScreensaverService.DEFAULT_TIMEOUT_SEC;
         }
         if (sec < 5) sec = 5;
+        int mv;
+        try {
+            mv = Integer.parseInt(moveSec.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            mv = ScreensaverService.DEFAULT_MOVE_SEC;
+        }
+        if (mv < 5) mv = 5;
+        moveSec.setText(String.valueOf(mv));
         prefs.edit()
+                .putInt(ScreensaverService.KEY_MOVE_SEC, mv)
                 .putInt(ScreensaverService.KEY_TIMEOUT_SEC, sec)
                 .putBoolean(ScreensaverService.KEY_DIM, dim.isChecked())
                 .putBoolean(ScreensaverService.KEY_KEEP_ON, keepOn.isChecked())

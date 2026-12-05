@@ -40,6 +40,8 @@ public class ScreensaverService extends AccessibilityService
     static final String KEY_TIMEOUT_SEC = "timeout_sec";
     static final String KEY_DIM = "dim";
     static final String KEY_KEEP_ON = "keep_on";
+    static final String KEY_MOVE_SEC = "move_sec";
+    static final int DEFAULT_MOVE_SEC = 30;
     static final int DEFAULT_TIMEOUT_SEC = 120;
 
     /** Riferimento per i pulsanti "Prova ora" / "Applica" della schermata impostazioni. */
@@ -55,29 +57,32 @@ public class ScreensaverService extends AccessibilityService
     private View watcher;           // finestra 1x1 invisibile che "sente" i tocchi
     private FrameLayout saver;      // schermo nero
     private TextClock clock;
+    private View movable;       // orologio + scritta, si sposta insieme
     private boolean showing = false;
     private PowerManager.WakeLock wakeLock;
 
     private final Runnable idleRunnable = this::showSaver;
 
     /** Durata di ogni spostamento dell'orologio: lento e continuo, così nessun pixel resta acceso fisso. */
-    private static final long DRIFT_MS = 25_000;
+    private long driftMs() {
+        return Math.max(5, prefs.getInt(KEY_MOVE_SEC, DEFAULT_MOVE_SEC)) * 1000L;
+    }
 
     private final Runnable moveClock = new Runnable() {
         @Override
         public void run() {
-            if (!showing || saver == null || clock == null) return;
-            int w = saver.getWidth() - clock.getWidth();
-            int h = saver.getHeight() - clock.getHeight();
+            if (!showing || saver == null || movable == null) return;
+            int w = saver.getWidth() - movable.getWidth();
+            int h = saver.getHeight() - movable.getHeight();
             if (w > 0 && h > 0) {
-                clock.animate().cancel();
-                clock.animate()
+                movable.animate().cancel();
+                movable.animate()
                         .x(random.nextInt(w))
                         .y(random.nextInt(h))
-                        .setDuration(DRIFT_MS)
+                        .setDuration(driftMs())
                         .setInterpolator(new LinearInterpolator())
                         .start();
-                handler.postDelayed(this, DRIFT_MS);
+                handler.postDelayed(this, driftMs());
             } else {
                 handler.postDelayed(this, 500); // layout non ancora pronto
             }
@@ -200,9 +205,20 @@ public class ScreensaverService extends AccessibilityService
         clock = new TextClock(this);
         clock.setFormat24Hour("HH:mm");
         clock.setFormat12Hour("HH:mm");
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        clock.setTextColor(Color.rgb(90, 90, 90));
-        saver.addView(clock, new FrameLayout.LayoutParams(
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48);
+        clock.setTextColor(Color.rgb(130, 130, 130));
+        android.widget.TextView hint = new android.widget.TextView(this);
+        hint.setText("Schermo attivo · tocca per riprendere");
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        hint.setTextColor(Color.rgb(90, 90, 90));
+        hint.setGravity(Gravity.CENTER);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.addView(clock);
+        box.addView(hint);
+        movable = box;
+        saver.addView(box, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT));
 
@@ -240,18 +256,19 @@ public class ScreensaverService extends AccessibilityService
             showing = true;
             handler.post(() -> {
                 // Parte da una posizione casuale, poi deriva lentamente per tutto lo schermo.
-                if (saver == null || clock == null) return;
-                int w = saver.getWidth() - clock.getWidth();
-                int h = saver.getHeight() - clock.getHeight();
+                if (saver == null || movable == null) return;
+                int w = saver.getWidth() - movable.getWidth();
+                int h = saver.getHeight() - movable.getHeight();
                 if (w > 0 && h > 0) {
-                    clock.setX(random.nextInt(w));
-                    clock.setY(random.nextInt(h));
+                    movable.setX(random.nextInt(w));
+                    movable.setY(random.nextInt(h));
                 }
             });
             handler.postDelayed(moveClock, 500);
         } catch (Exception e) {
             saver = null;
             clock = null;
+            movable = null;
             resetIdle();
         }
     }
@@ -263,12 +280,13 @@ public class ScreensaverService extends AccessibilityService
 
     private void removeSaver() {
         handler.removeCallbacks(moveClock);
-        if (clock != null) clock.animate().cancel();
+        if (movable != null) movable.animate().cancel();
         if (saver != null) {
             try { wm.removeView(saver); } catch (Exception ignored) { }
         }
         saver = null;
         clock = null;
+        movable = null;
         showing = false;
     }
 
